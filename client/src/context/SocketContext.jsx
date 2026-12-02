@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { useAuth } from './AuthContext.jsx';
 
 const SocketContext = createContext(null);
 
 export const SocketProvider = ({ children }) => {
+  const { user } = useAuth();
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [activityFeed, setActivityFeed] = useState([
@@ -16,6 +18,10 @@ export const SocketProvider = ({ children }) => {
   ]);
   const [latestSeatUpdate, setLatestSeatUpdate] = useState(null);
   const [latestCheckIn, setLatestCheckIn] = useState(null);
+  const [eventNotifications, setEventNotifications] = useState([]);
+  const [eventToast, setEventToast] = useState(null);
+  const eventNotificationsRef = useRef([]);
+  const [notificationsLoadedFor, setNotificationsLoadedFor] = useState(null);
 
   useEffect(() => {
     // Socket.io auto-detects current host/port or connects to backend
@@ -60,6 +66,73 @@ export const SocketProvider = ({ children }) => {
     };
   }, []);
 
+  // Students receive live, in-app alerts for newly published events. Keep a
+  // short per-account history so a refresh does not make the alert disappear.
+  useEffect(() => {
+    const accountId = user?._id || user?.id || user?.usn;
+    const storageKey = accountId ? `campus-event-notifications:${accountId}` : null;
+
+    if (user?.role !== 'student' || !storageKey) {
+      eventNotificationsRef.current = [];
+      setEventNotifications([]);
+      setEventToast(null);
+      setNotificationsLoadedFor(null);
+      return undefined;
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      const loaded = Array.isArray(saved) ? saved.slice(0, 10) : [];
+      eventNotificationsRef.current = loaded;
+      setEventNotifications(loaded);
+    } catch {
+      eventNotificationsRef.current = [];
+      setEventNotifications([]);
+    }
+    setNotificationsLoadedFor(storageKey);
+
+    if (notificationsLoadedFor !== storageKey) return undefined;
+
+    if (!socket) return undefined;
+
+    const onEventCreated = (event) => {
+      const id = String(event?._id || event?.id || `${event?.title}-${event?.dateTime}`);
+      const notification = {
+        id,
+        title: event?.title || 'A new campus event is available',
+        venue: event?.venue || '',
+        dateTime: event?.dateTime || '',
+        createdAt: new Date().toISOString(),
+        read: false
+      };
+
+      if (!eventNotificationsRef.current.some((item) => item.id === id)) {
+        const next = [notification, ...eventNotificationsRef.current].slice(0, 10);
+        eventNotificationsRef.current = next;
+        setEventNotifications(next);
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      }
+      setEventToast(notification);
+    };
+
+    socket.on('event:created', onEventCreated);
+    return () => socket.off('event:created', onEventCreated);
+  }, [socket, user?._id, user?.id, user?.usn, user?.role, notificationsLoadedFor]);
+
+  useEffect(() => {
+    if (!eventToast) return undefined;
+    const timeout = window.setTimeout(() => setEventToast(null), 7000);
+    return () => window.clearTimeout(timeout);
+  }, [eventToast]);
+
+  const updateEventNotifications = (updater) => {
+    const next = typeof updater === 'function' ? updater(eventNotificationsRef.current) : updater;
+    eventNotificationsRef.current = next;
+    setEventNotifications(next);
+    const accountId = user?._id || user?.id || user?.usn;
+    if (accountId) localStorage.setItem(`campus-event-notifications:${accountId}`, JSON.stringify(next));
+  };
+
   return (
     <SocketContext.Provider
       value={{
@@ -67,7 +140,11 @@ export const SocketProvider = ({ children }) => {
         isConnected,
         activityFeed,
         latestSeatUpdate,
-        latestCheckIn
+        latestCheckIn,
+        eventNotifications,
+        eventToast,
+        dismissEventToast: () => setEventToast(null),
+        updateEventNotifications
       }}
     >
       {children}

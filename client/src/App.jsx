@@ -177,6 +177,7 @@ export function App() {
         openAuthModal={() => setIsAuthModalOpen(true)}
         openConcurrencyModal={() => setIsConcurrencyModalOpen(true)}
         openScannerModal={() => setIsScannerOpen(true)}
+        onOpenEvents={loadEvents}
       />
 
       {/* Main Content Area */}
@@ -308,6 +309,7 @@ export function App() {
 )}
       {isScannerOpen && (
         <DoorScannerModal
+          userRole={user?.role}
           onClose={() => setIsScannerOpen(false)}
           onScanSuccess={(reg) => {
             loadEvents();

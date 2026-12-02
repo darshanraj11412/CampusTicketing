@@ -1,353 +1,233 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Html5QrcodeScanner } from 'html5-qrcode';
-import { X, QrCode, Camera, CheckCircle2, AlertTriangle, AlertCircle, Volume2, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
+import { AlertCircle, Camera, CheckCircle2, ImagePlus, QrCode, ShieldAlert, Ticket, X } from 'lucide-react';
 import { api } from '../utils/api.js';
 
-// Synthesize pleasant sound chimes using Web Audio API (no external mp3 files needed)
-const playAudioFeedback = (type = 'success') => {
+const canScan = (role) => role === 'organizer' || role === 'admin';
+
+const getTicketCode = (rawValue) => {
+  const raw = String(rawValue || '').trim();
+  if (!raw.startsWith('{')) return raw.toUpperCase();
   try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (type === 'success') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1); // A5
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.35);
-    } else {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
-      osc.frequency.setValueAtTime(180, audioCtx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.4);
-    }
-  } catch (e) {
-    // AudioContext might be restricted until user gesture
+    const payload = JSON.parse(raw);
+    const key = Object.keys(payload).find((name) => name.toLowerCase() === 'ticketcode');
+    return typeof payload[key] === 'string' ? payload[key].trim().toUpperCase() : raw.toUpperCase();
+  } catch {
+    return raw.toUpperCase();
   }
 };
 
-export const DoorScannerModal = ({ onClose, onScanSuccess }) => {
-  const [activeTab, setActiveTab] = useState('code'); // 'code' or 'camera'
+export const DoorScannerModal = ({ onClose, onScanSuccess, userRole }) => {
+  const [activeTab, setActiveTab] = useState('camera');
   const [inputCode, setInputCode] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null); // { status: 'success' | 'duplicate' | 'error', message, data }
+  const [cameraState, setCameraState] = useState('idle');
+  const [cameraMessage, setCameraMessage] = useState('');
+  const [result, setResult] = useState(null);
   const scannerRef = useRef(null);
+  const scanLockRef = useRef(false);
+  const allowed = canScan(userRole);
 
-  // Quick test demo ticket codes for easy demonstration
-  const quickTestCodes = ['VEN-7429', 'VEN-1001', 'VEN-9999'];
-
-  const handleVerify = async (codeToVerify) => {
-    const rawCode = (codeToVerify || inputCode).trim();
-    let code = rawCode;
-
-    // QR passes may contain a JSON payload; accept ticketCode or TICKETCODE.
-    if (rawCode.startsWith('{')) {
-      try {
-        const payload = JSON.parse(rawCode);
-        const ticketCodeKey = Object.keys(payload).find(
-          (key) => key.toLowerCase() === 'ticketcode'
-        );
-        if (ticketCodeKey && typeof payload[ticketCodeKey] === 'string') {
-          code = payload[ticketCodeKey].trim();
-        }
-      } catch (e) {
-        // Let the verification API reject malformed QR data as an invalid code.
-      }
+  const stopCamera = async () => {
+    const scanner = scannerRef.current;
+    if (!scanner) return;
+    try {
+      if (scanner.isScanning) await scanner.stop();
+    } catch {
+      // The camera can already be stopped after a successful scan.
     }
+    try {
+      scanner.clear();
+    } catch {
+      // The reader may already have been cleared during modal close.
+    }
+    scannerRef.current = null;
+    setCameraState('idle');
+  };
 
-    code = code.toUpperCase();
+  const handleVerify = async (value, lockAlreadyHeld = false) => {
+    if (!allowed || (scanLockRef.current && !lockAlreadyHeld)) return;
+    const code = getTicketCode(value || inputCode);
     if (!code) return;
 
+    scanLockRef.current = true;
     setLoading(true);
     setResult(null);
-
     try {
       const data = await api.verifyTicket(code);
-
       if (data.success && !data.alreadyCheckedIn) {
-        playAudioFeedback('success');
-        setResult({
-          status: 'success',
-          message: data.message,
-          attendee: data.registration
-        });
-        if (onScanSuccess) onScanSuccess(data.registration);
+        setResult({ status: 'success', message: data.message, attendee: data.registration });
+        onScanSuccess?.(data.registration);
       } else if (data.alreadyCheckedIn) {
-        playAudioFeedback('warning');
-        setResult({
-          status: 'duplicate',
-          message: data.message,
-          attendee: data.registration
-        });
+        setResult({ status: 'duplicate', message: data.message, attendee: data.registration });
       }
     } catch (err) {
-      playAudioFeedback('error');
       setResult({
-        status: 'error',
-        message: err.message || 'Invalid ticket code'
+        status: err.status === 403 ? 'protected' : 'error',
+        message: err.message || 'This ticket could not be verified.'
       });
     } finally {
       setLoading(false);
       setInputCode('');
+      scanLockRef.current = false;
     }
   };
 
-  // Initialize Html5QrcodeScanner when camera tab is selected
-  useEffect(() => {
-    let html5QrcodeScanner = null;
-
-    if (activeTab === 'camera') {
-      try {
-        html5QrcodeScanner = new Html5QrcodeScanner(
-          'qr-reader',
-          { fps: 10, qrbox: { width: 250, height: 250 } },
-          false
-        );
-
-        html5QrcodeScanner.render(
-          (decodedText) => {
-            handleVerify(decodedText);
-          },
-          (errorMessage) => {
-            // Ignore ongoing frame decode errors
-          }
-        );
-
-        scannerRef.current = html5QrcodeScanner;
-      } catch (e) {
-        console.error('Camera init error:', e);
-      }
+  const startCamera = async () => {
+    if (!allowed || cameraState === 'starting' || cameraState === 'scanning') return;
+    setResult(null);
+    setCameraMessage('');
+    setCameraState('starting');
+    try {
+      await stopCamera();
+      const scanner = new Html5Qrcode('qr-reader', { verbose: false });
+      scannerRef.current = scanner;
+      await scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: (width, height) => {
+          const side = Math.max(160, Math.min(260, Math.floor(Math.min(width, height) * 0.72)));
+          return { width: side, height: side };
+        } },
+        async (decodedText) => {
+          if (scanLockRef.current) return;
+          scanLockRef.current = true;
+          setCameraState('checking');
+          await stopCamera();
+          await handleVerify(decodedText, true);
+        },
+        () => {}
+      );
+      setCameraState('scanning');
+    } catch (err) {
+      await stopCamera();
+      setCameraState('idle');
+      setCameraMessage(err.message?.toLowerCase().includes('permission')
+        ? 'Allow camera access in your browser, then try again.'
+        : 'Could not start the camera. Try uploading the QR image or entering the ticket code.');
     }
+  };
 
-    return () => {
-      if (scannerRef.current) {
-        try {
-          scannerRef.current.clear();
-        } catch (e) {}
-      }
-    };
-  }, [activeTab]);
+  const scanImage = async (file) => {
+    if (!file || !allowed || scanLockRef.current) return;
+    scanLockRef.current = true;
+    setResult(null);
+    setCameraMessage('Reading QR image…');
+    try {
+      await stopCamera();
+      const scanner = new Html5Qrcode('qr-reader', { verbose: false });
+      scannerRef.current = scanner;
+      const decoded = await scanner.scanFile(file, true);
+      await stopCamera();
+      setCameraMessage('');
+      await handleVerify(decoded, true);
+    } catch {
+      await stopCamera();
+      setCameraMessage('No readable QR code found in that image. Try a clearer image or use the camera.');
+    } finally {
+      scanLockRef.current = false;
+    }
+  };
+
+  useEffect(() => () => {
+    const scanner = scannerRef.current;
+    if (scanner) {
+      if (scanner.isScanning) scanner.stop().catch(() => {});
+      try { scanner.clear(); } catch {}
+      scannerRef.current = null;
+    }
+  }, []);
+
+  const resultTone = result?.status === 'success' ? 'success'
+    : result?.status === 'duplicate' ? 'warning'
+      : result?.status === 'protected' ? 'protected' : 'error';
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div 
-        className="modal-content" 
-        onClick={(e) => e.stopPropagation()} 
-        style={{ maxWidth: '520px', padding: '2rem' }}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
-              background: 'rgba(6, 182, 212, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#38bdf8'
-            }}>
-              <QrCode size={20} />
-            </div>
+      <section className="modal-content scanner-modal" onClick={(event) => event.stopPropagation()} aria-labelledby="scanner-title">
+        <header className="scanner-header">
+          <div className="scanner-title-group">
+            <span className="scanner-title-icon"><QrCode size={20} /></span>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: '#f8fafc' }}>
-                Door Check-In Desk
-              </h2>
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                Verify student entry passes in real time
-              </div>
+              <h2 id="scanner-title">Door check-in</h2>
+              <p>Scan a student ticket to verify entry</p>
             </div>
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-            <X size={20} />
-          </button>
-        </div>
+          <button type="button" className="scanner-close" onClick={onClose} aria-label="Close scanner"><X size={20} /></button>
+        </header>
 
-        {/* Tab switchers */}
-        <div style={{
-          display: 'flex',
-          backgroundColor: '#1e293b',
-          borderRadius: '10px',
-          padding: '4px',
-          marginBottom: '1.5rem',
-          gap: '4px'
-        }}>
-          <button
-            onClick={() => setActiveTab('code')}
-            style={{
-              flex: 1,
-              padding: '0.55rem',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '0.825rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'code' ? '#3b82f6' : 'transparent',
-              color: activeTab === 'code' ? '#fff' : '#94a3b8',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Manual Ticket Code
-          </button>
-          <button
-            onClick={() => setActiveTab('camera')}
-            style={{
-              flex: 1,
-              padding: '0.55rem',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '0.825rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              backgroundColor: activeTab === 'camera' ? '#3b82f6' : 'transparent',
-              color: activeTab === 'camera' ? '#fff' : '#94a3b8',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Camera QR Scanner
-          </button>
-        </div>
-
-        {/* Mode A: Code input */}
-        {activeTab === 'code' ? (
-          <div>
-            <form onSubmit={(e) => { e.preventDefault(); handleVerify(); }} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-              <input
-                type="text"
-                placeholder="Enter Ticket Code e.g. VEN-7429"
-                value={inputCode}
-                onChange={(e) => setInputCode(e.target.value)}
-                className="input"
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '1.05rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em'
-                }}
-                autoFocus
-              />
-              <button
-                type="submit"
-                disabled={loading || !inputCode.trim()}
-                className="btn btn-primary"
-                style={{ padding: '0 1.25rem' }}
-              >
-                {loading ? 'Verifying...' : 'Verify'}
-              </button>
-            </form>
-
-            {/* Quick Demo Test Buttons */}
-            <div style={{ marginBottom: '1.5rem' }}>
-              <div style={{ fontSize: '0.725rem', color: '#64748b', marginBottom: '0.4rem', fontWeight: 600 }}>
-                QUICK VIVA DEMO CODES:
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {quickTestCodes.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => handleVerify(code)}
-                    className="btn btn-sm btn-outline"
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}
-                  >
-                    Test {code}
-                  </button>
-                ))}
-              </div>
+        {!allowed ? (
+          <div className="scanner-protected" role="alert">
+            <ShieldAlert size={28} />
+            <div>
+              <strong>QR check-in is protected</strong>
+              <p>Sorry, only organizers and the dean can scan tickets and approve entry.</p>
             </div>
           </div>
         ) : (
-          /* Mode B: Camera Viewfinder */
-          <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
-            <div id="qr-reader" style={{ borderRadius: '12px', overflow: 'hidden' }} />
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.5rem' }}>
-              Point camera at the attendee's digital pass QR code
+          <>
+            <div className="scanner-tabs" role="tablist" aria-label="Ticket verification method">
+              <button type="button" role="tab" aria-selected={activeTab === 'camera'} className={activeTab === 'camera' ? 'is-active' : ''} onClick={() => { setActiveTab('camera'); setResult(null); }}>
+                <Camera size={16} /> Scan QR
+              </button>
+              <button type="button" role="tab" aria-selected={activeTab === 'code'} className={activeTab === 'code' ? 'is-active' : ''} onClick={() => { stopCamera(); setActiveTab('code'); setResult(null); }}>
+                <Ticket size={16} /> Enter code
+              </button>
             </div>
-          </div>
-        )}
 
-        {/* Verification Result Banner */}
-        {result && (
-          <div style={{
-            padding: '1.25rem',
-            borderRadius: '12px',
-            animation: 'fadeIn 0.2s ease-out',
-            border: `1px solid ${
-              result.status === 'success'
-                ? '#10b981'
-                : result.status === 'duplicate'
-                ? '#f59e0b'
-                : '#f43f5e'
-            }`,
-            backgroundColor: `${
-              result.status === 'success'
-                ? 'rgba(16, 185, 129, 0.12)'
-                : result.status === 'duplicate'
-                ? 'rgba(245, 158, 11, 0.12)'
-                : 'rgba(244, 63, 94, 0.12)'
-            }`
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
-              {result.status === 'success' && <CheckCircle2 size={24} color="#34d399" />}
-              {result.status === 'duplicate' && <AlertTriangle size={24} color="#fbbf24" />}
-              {result.status === 'error' && <AlertCircle size={24} color="#fb7185" />}
-
-              <div>
-                <div style={{
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  color: result.status === 'success' ? '#34d399' : result.status === 'duplicate' ? '#fbbf24' : '#fb7185'
-                }}>
-                  {result.status === 'success' && 'ENTRY APPROVED ✅'}
-                  {result.status === 'duplicate' && 'DUPLICATE SCAN DETECTED ⚠️'}
-                  {result.status === 'error' && 'ENTRY DENIED ❌'}
+            {activeTab === 'camera' ? (
+              <div className="scanner-camera-panel">
+                <div className={`scanner-viewfinder ${cameraState === 'scanning' ? 'is-scanning' : ''}`}>
+                  <div id="qr-reader" className="scanner-reader" />
+                  {cameraState !== 'scanning' && cameraState !== 'checking' && (
+                    <div className="scanner-camera-placeholder">
+                      <QrCode size={38} />
+                      <strong>{cameraState === 'starting' ? 'Starting camera…' : 'Camera is off'}</strong>
+                      <span>Position the ticket QR inside the frame</span>
+                    </div>
+                  )}
+                  {cameraState === 'scanning' && <span className="scanner-frame" aria-hidden="true" />}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-                  {result.message}
+                <div className="scanner-actions">
+                  {cameraState === 'scanning' ? (
+                    <button type="button" className="btn btn-secondary scanner-primary-action" onClick={stopCamera}>Stop camera</button>
+                  ) : (
+                    <button type="button" className="btn btn-primary scanner-primary-action" onClick={startCamera} disabled={cameraState === 'starting' || cameraState === 'checking'}>
+                      <Camera size={17} /> {cameraState === 'starting' ? 'Starting…' : 'Start camera'}
+                    </button>
+                  )}
+                  <label className="btn btn-outline scanner-upload-action">
+                    <ImagePlus size={17} /> Upload QR image
+                    <input type="file" accept="image/*" onChange={(event) => { scanImage(event.target.files?.[0]); event.target.value = ''; }} />
+                  </label>
                 </div>
+                <p className="scanner-hint">Camera access is requested only after you tap Start camera.</p>
+                {cameraMessage && <p className="scanner-camera-message" role="status">{cameraMessage}</p>}
               </div>
-            </div>
+            ) : (
+              <form className="scanner-manual-form" onSubmit={(event) => { event.preventDefault(); handleVerify(); }}>
+                <label htmlFor="ticket-code">Ticket code</label>
+                <div className="scanner-manual-row">
+                  <input id="ticket-code" type="text" className="input" placeholder="e.g. VEN-8906" value={inputCode} onChange={(event) => setInputCode(event.target.value)} autoComplete="off" />
+                  <button type="submit" className="btn btn-primary" disabled={loading || !inputCode.trim()}>{loading ? 'Checking…' : 'Verify'}</button>
+                </div>
+                <p className="scanner-hint">You can also use the QR tab to scan with a camera or image.</p>
+              </form>
+            )}
 
-            {/* Attendee details card */}
-            {result.attendee && (
-              <div style={{
-                marginTop: '0.75rem',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '0.5rem',
-                fontSize: '0.8rem'
-              }}>
-                <div>
-                  <span style={{ color: '#94a3b8' }}>Student: </span>
-                  <span style={{ fontWeight: 600, color: '#f8fafc' }}>{result.attendee.userName}</span>
+            {result && (
+              <div className={`scanner-result is-${resultTone}`} role={result.status === 'success' ? 'status' : 'alert'}>
+                <div className="scanner-result-heading">
+                  {result.status === 'success' ? <CheckCircle2 size={21} /> : <AlertCircle size={21} />}
+                  <strong>{result.status === 'success' ? 'Entry approved' : result.status === 'duplicate' ? 'Already checked in' : result.status === 'protected' ? 'Check-in protected' : 'Entry denied'}</strong>
                 </div>
-                <div>
-                  <span style={{ color: '#94a3b8' }}>USN: </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: '#38bdf8', fontWeight: 600 }}>
-                    {result.attendee.userUsn}
-                  </span>
-                </div>
-                <div style={{ gridColumn: 'span 2' }}>
-                  <span style={{ color: '#94a3b8' }}>Event: </span>
-                  <span style={{ color: '#e2e8f0' }}>{result.attendee.eventTitle}</span>
-                </div>
+                <p>{result.message}</p>
+                {result.attendee && <div className="scanner-attendee">{result.attendee.userName} · {result.attendee.userUsn}<span>{result.attendee.eventTitle}</span></div>}
+                {result.status !== 'protected' && <button type="button" className="scanner-scan-again" onClick={() => { setResult(null); setActiveTab('camera'); }}>Scan another ticket</button>}
               </div>
             )}
-          </div>
+          </>
         )}
-      </div>
+      </section>
     </div>
   );
 };

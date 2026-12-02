@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useSocket } from '../context/SocketContext.jsx';
 import { 
   Ticket, 
   LayoutDashboard, 
@@ -7,7 +8,10 @@ import {
   Zap, 
   LogOut, 
   LogIn, 
-  QrCode
+  QrCode,
+  Bell,
+  X,
+  ArrowUpRight
 } from 'lucide-react';
 
 export const Navbar = ({ 
@@ -17,9 +21,21 @@ export const Navbar = ({
   ticketCount = 0,
   openAuthModal,
   openConcurrencyModal,
-  openScannerModal
+  openScannerModal,
+  onOpenEvents
 }) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const { eventNotifications, eventToast, dismissEventToast, updateEventNotifications } = useSocket();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const unreadCount = eventNotifications.filter((item) => !item.read).length;
+
+  const openEvents = () => {
+    setNotificationsOpen(false);
+    setActiveView('events');
+    onOpenEvents?.();
+  };
+
+  const markAllRead = () => updateEventNotifications((items) => items.map((item) => ({ ...item, read: true })));
 
   return (
     <header style={{
@@ -166,6 +182,72 @@ export const Navbar = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              {user?.role === 'student' && (
+                <div className="notification-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-outline notification-trigger"
+                    onClick={() => {
+                      setNotificationsOpen((open) => !open);
+                      dismissEventToast();
+                    }}
+                    aria-label={`Event notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+                    aria-expanded={notificationsOpen}
+                  >
+                    <Bell size={17} />
+                    <span className="notification-label">Notifications</span>
+                    {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+                  </button>
+
+                  {notificationsOpen && (
+                    <section className="notification-panel" aria-label="Event notifications">
+                      <div className="notification-panel-header">
+                        <div>
+                          <strong>New campus events</strong>
+                          <span>{eventNotifications.length ? `${eventNotifications.length} recent` : 'You’re all caught up'}</span>
+                        </div>
+                        {unreadCount > 0 && <button type="button" className="notification-mark-read" onClick={markAllRead}>Mark read</button>}
+                      </div>
+                      {eventNotifications.length ? (
+                        <div className="notification-list">
+                          {eventNotifications.map((item) => (
+                            <button
+                              type="button"
+                              className={`notification-item ${item.read ? '' : 'is-unread'}`}
+                              key={item.id}
+                              onClick={() => {
+                                updateEventNotifications((items) => items.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry));
+                                openEvents();
+                              }}
+                            >
+                              <span className="notification-dot" />
+                              <span className="notification-item-copy">
+                                <strong>{item.title}</strong>
+                                <span>{[item.venue, item.dateTime].filter(Boolean).join(' · ') || 'Tap to browse event details'}</span>
+                              </span>
+                              <ArrowUpRight size={15} />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="notification-empty">When an organizer publishes an event, you’ll see it here.</p>
+                      )}
+                    </section>
+                  )}
+
+                  {eventToast && !notificationsOpen && (
+                    <div className="event-toast" role="status" aria-live="polite">
+                      <span className="notification-dot" />
+                      <div className="event-toast-copy">
+                        <strong>New event posted</strong>
+                        <span>{eventToast.title}</span>
+                      </div>
+                      <button type="button" onClick={dismissEventToast} aria-label="Dismiss notification"><X size={16} /></button>
+                      <button type="button" className="event-toast-action" onClick={openEvents}>View</button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div style={{ textAlign: 'right', display: 'none', md: 'block' }}>
                 <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>{user?.name}</div>
                 <div style={{ fontSize: '0.725rem', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>

@@ -1,11 +1,19 @@
 import express from 'express';
 import { dbService } from '../services/dbService.js';
-import { verifyAuth, requireRoles } from '../middleware/auth.js';
+import { verifyAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
 // POST /api/checkin/verify - Verify ticket QR or manual code
-router.post('/verify', verifyAuth, requireRoles(['organizer', 'admin']), async (req, res) => {
+router.post('/verify', verifyAuth, (req, res, next) => {
+  if (!['organizer', 'admin'].includes(req.user?.role)) {
+    return res.status(403).json({
+      code: 'CHECKIN_ACCESS_PROTECTED',
+      message: 'Sorry, ticket QR check-in is protected. Only organizers and the dean can scan tickets.'
+    });
+  }
+  next();
+}, async (req, res) => {
   try {
     let { ticketCode } = req.body;
     if (!ticketCode) {
