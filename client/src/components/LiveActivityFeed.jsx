@@ -1,10 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Radio, X, ChevronUp, ChevronDown, Sparkles } from 'lucide-react';
 import { useSocket } from '../context/SocketContext.jsx';
 
 export const LiveActivityFeed = () => {
   const { activityFeed, isConnected } = useSocket();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
+  );
+
+  useEffect(() => {
+    const mobileLayout = window.matchMedia('(max-width: 640px)');
+    const collapseOnMobile = () => {
+      if (mobileLayout.matches) setCollapsed(true);
+    };
+    mobileLayout.addEventListener('change', collapseOnMobile);
+    return () => mobileLayout.removeEventListener('change', collapseOnMobile);
+  }, []);
 
   if (!activityFeed || activityFeed.length === 0) return null;
   const recentActivities = activityFeed.slice(0, 4);

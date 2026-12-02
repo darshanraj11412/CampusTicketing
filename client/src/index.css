@@ -942,3 +942,371 @@ body {
     color: #000 !important;
   }
 }
+
+/* Responsive layout pass: keep the whole app inside the viewport and let
+   dense tools reflow or scroll locally instead of widening the page. */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.container {
+  width: min(100%, 1280px);
+}
+
+.events-grid > *,
+.hero-section,
+.organizer-dashboard,
+.admin-analytics {
+  min-width: 0;
+}
+
+.event-form-grid > *,
+.organizer-dashboard-header > *,
+.organizer-kpis > *,
+.admin-analytics > * {
+  min-width: 0;
+}
+
+.organizer-events-table {
+  min-width: 900px;
+}
+
+.attendees-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.attendees-table-scroll table {
+  min-width: 620px;
+}
+
+.event-card-meta span,
+.organizer-dashboard-subtitle,
+.admin-analytics-subtitle,
+.organizer-events-panel td {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1024px) {
+  .container {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .hero-section {
+    padding-top: 2.5rem !important;
+  }
+
+  .organizer-events-panel {
+    padding: 1.1rem !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .organizer-dashboard-header {
+    align-items: stretch !important;
+    flex-direction: column;
+    margin-bottom: 1.4rem !important;
+  }
+
+  .organizer-dashboard-title,
+  .admin-analytics-title {
+    font-size: clamp(1.5rem, 5vw, 2rem) !important;
+    line-height: 1.2;
+  }
+
+  .organizer-dashboard-actions {
+    width: 100%;
+  }
+
+  .organizer-dashboard-actions .btn {
+    flex: 1 1 220px;
+  }
+
+  .organizer-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .admin-analytics > div:nth-of-type(2) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .modal-backdrop {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .modal-content {
+    width: 100%;
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto 0;
+    border-radius: 18px;
+  }
+
+  .scanner-modal {
+    max-width: 540px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  main.container {
+    padding-top: 0.75rem !important;
+  }
+
+  .hero-section {
+    padding: 1.5rem 0 1.25rem !important;
+  }
+
+  .hero-section > div:first-child {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  .hero-section h1 {
+    font-size: clamp(1.75rem, 8vw, 2.35rem) !important;
+    line-height: 1.16;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .hero-stats > .glass-card {
+    min-height: 112px;
+  }
+
+  .hero-stats > .glass-card > div:first-child {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .events-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .events-grid .glass-card {
+    border-radius: 16px;
+  }
+
+  .event-card-badges {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+
+  .event-card .seat-pill {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .event-card-meta > div {
+    align-items: flex-start !important;
+    min-width: 0;
+  }
+
+  .event-card-meta > div > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .organizer-dashboard-header > div:first-child,
+  .admin-analytics > div:first-child {
+    width: 100%;
+  }
+
+  .organizer-dashboard-actions {
+    flex-direction: column;
+  }
+
+  .organizer-dashboard-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .organizer-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  .organizer-kpis .glass-card,
+  .admin-analytics .glass-card {
+    padding: 0.9rem !important;
+  }
+
+  .organizer-kpis .glass-card > div:first-child {
+    line-height: 1.35;
+  }
+
+  .organizer-events-panel {
+    padding: 0.85rem !important;
+    overflow: visible !important;
+  }
+
+  .organizer-events-table,
+  .organizer-events-table tbody,
+  .organizer-events-table tr,
+  .organizer-events-table td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .organizer-events-table {
+    font-size: 0.82rem !important;
+  }
+
+  .organizer-events-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .organizer-events-table tbody tr {
+    padding: 0.35rem 0;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  .organizer-events-table td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 34%) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem !important;
+    text-align: left !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  }
+
+  .organizer-events-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .organizer-events-table td::before {
+    content: attr(data-label);
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .organizer-events-table td > div[style*="display: inline-flex"] {
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+
+  .event-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.8rem !important;
+  }
+
+  .modal-backdrop {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .modal-content {
+    padding: 1.1rem !important;
+    max-height: calc(100dvh - 1rem);
+    border-radius: 16px;
+  }
+
+  .scanner-modal {
+    padding: 0.9rem !important;
+  }
+
+  .scanner-title-group h2 {
+    font-size: 1rem;
+  }
+
+  .scanner-tabs button {
+    padding: 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  .scanner-viewfinder {
+    min-height: min(54vh, 340px);
+  }
+
+  .attendees-table-scroll {
+    overflow-x: auto;
+  }
+
+  .ticket-pass {
+    padding: 1rem;
+  }
+
+  .ticket-pass img {
+    width: min(160px, 48vw) !important;
+    height: auto !important;
+  }
+
+  .live-activity-feed {
+    left: max(0.65rem, env(safe-area-inset-left));
+    right: max(0.65rem, env(safe-area-inset-right)) !important;
+    bottom: max(0.65rem, env(safe-area-inset-bottom));
+    width: auto !important;
+    max-width: 420px;
+  }
+
+  footer .container,
+  footer .container p {
+    overflow-wrap: anywhere;
+  }
+
+  footer .container {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .organizer-kpis,
+  .admin-analytics > div:nth-of-type(2) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .hero-stats {
+    gap: 0.5rem !important;
+  }
+
+  .hero-stats > .glass-card {
+    padding: 0.7rem 0.3rem !important;
+  }
+
+  .organizer-events-table td {
+    grid-template-columns: minmax(5.4rem, 32%) minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+}

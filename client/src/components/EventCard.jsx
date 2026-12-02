@@ -43,7 +43,7 @@ export const EventCard = ({
 
   return (
     <div 
-      className="glass-card" 
+      className="glass-card event-card"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -54,7 +54,7 @@ export const EventCard = ({
     >
       {/* Event Header Banner / Image */}
       {
-        <div style={{
+        <div className="event-card-badges" style={{
           height: '140px',
           width: '100%',
           position: 'relative',
@@ -145,7 +145,7 @@ export const EventCard = ({
         </h3>
 
         {/* Meta Info */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginBottom: '0.85rem', fontSize: '0.825rem', color: '#94a3b8' }}>
+        <div className="event-card-meta" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginBottom: '0.85rem', fontSize: '0.825rem', color: '#94a3b8' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <Calendar size={14} color="#38bdf8" />
             <span>{event.dateTime}</span>

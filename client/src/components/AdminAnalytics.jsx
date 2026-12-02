@@ -33,15 +33,15 @@ export const AdminAnalytics = ({ events = [] }) => {
   });
 
   return (
-    <div style={{ paddingBottom: '4rem' }}>
+    <div className="admin-analytics" style={{ paddingBottom: '4rem' }}>
       <div style={{ marginBottom: '2rem' }}>
         <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           CAMPUS ADMINISTRATION CONSOLE
         </div>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.2rem' }}>
+        <h2 className="admin-analytics-title" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.2rem' }}>
           University-Wide Event Oversight
         </h2>
-        <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
+        <p className="admin-analytics-subtitle" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
           Aggregate statistics across clubs, schools, and academic departments.
         </p>
       </div>

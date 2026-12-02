@@ -64,9 +64,9 @@ export const OrganizerDashboard = ({
   };
 
   return (
-    <div style={{ paddingBottom: '4rem' }}>
+    <div className="organizer-dashboard" style={{ paddingBottom: '4rem' }}>
       {/* Top Banner */}
-      <div style={{
+      <div className="organizer-dashboard-header" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -78,17 +78,17 @@ export const OrganizerDashboard = ({
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {userRole === 'admin' ? 'DEAN / ADMIN DASHBOARD' : 'ORGANIZER & CLUB LEAD DASHBOARD'}
           </div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.2rem' }}>
+          <h2 className="organizer-dashboard-title" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.2rem' }}>
             {userRole === 'admin' ? 'Campus Event Operations' : 'Live Event Operations'}
           </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
+          <p className="organizer-dashboard-subtitle" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
             {userRole === 'admin'
               ? 'Create and manage campus events, review attendees, and scan tickets at the door.'
               : 'Publish events, set seat caps, and monitor live door check-ins in real time.'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div className="organizer-dashboard-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button onClick={onOpenScanner} className="btn btn-accent">
             <QrCode size={16} />
             Door Check-In Desk
@@ -101,7 +101,7 @@ export const OrganizerDashboard = ({
       </div>
 
       {/* Organizer Key Performance Indicators */}
-      <div style={{
+      <div className="organizer-kpis" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
         gap: '1rem',
@@ -143,7 +143,7 @@ export const OrganizerDashboard = ({
       </div>
 
       {/* Events Management Roster */}
-      <div className="glass-card" style={{ padding: '1.5rem', overflowX: 'auto' }}>
+      <div className="glass-card organizer-events-panel" style={{ padding: '1.5rem', overflowX: 'auto' }}>
         <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1.25rem', color: '#f8fafc' }}>
           Managed Campus Events
         </h3>
@@ -153,7 +153,7 @@ export const OrganizerDashboard = ({
             No events published yet. Click "Publish New Event" to get started!
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+          <table className="organizer-events-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#94a3b8' }}>
                 <th style={{ padding: '0.75rem 1rem' }}>Event Title</th>
@@ -174,7 +174,7 @@ export const OrganizerDashboard = ({
                     key={ev._id || ev.id} 
                     style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}
                   >
-                    <td style={{ padding: '1rem' }}>
+                    <td data-label="Event" style={{ padding: '1rem' }}>
                       <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: '0.95rem' }}>
                         {ev.title}
                       </div>
@@ -183,7 +183,7 @@ export const OrganizerDashboard = ({
                       </div>
                     </td>
 
-                    <td style={{ padding: '1rem' }}>
+                    <td data-label="Category & venue" style={{ padding: '1rem' }}>
                       <span className={`badge badge-${ev.category}`} style={{ fontSize: '0.65rem' }}>
                         {ev.catLabel || ev.category}
                       </span>
@@ -192,7 +192,7 @@ export const OrganizerDashboard = ({
                       </div>
                     </td>
 
-                    <td style={{ padding: '1rem', minWidth: '180px' }}>
+                    <td data-label="Capacity & fill rate" style={{ padding: '1rem', minWidth: '180px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
                         <span style={{ color: '#cbd5e1' }}>{booked} / {ev.seatCap} filled</span>
                         <span style={{ fontWeight: 700, color: pct >= 90 ? '#fb7185' : '#34d399' }}>{pct}%</span>
@@ -210,7 +210,7 @@ export const OrganizerDashboard = ({
                       </div>
                     </td>
 
-                    <td style={{ padding: '1rem' }}>
+                    <td data-label="Status" style={{ padding: '1rem' }}>
                       <span style={{
                         padding: '0.2rem 0.6rem',
                         borderRadius: '9999px',
@@ -224,7 +224,7 @@ export const OrganizerDashboard = ({
                       </span>
                     </td>
 
-                    <td style={{ padding: '1rem', textAlign: 'right' }}>
+                    <td data-label="Actions" style={{ padding: '1rem', textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
                         <button
                           onClick={() => onViewAttendees(ev)}

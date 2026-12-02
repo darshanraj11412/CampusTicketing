@@ -121,7 +121,7 @@ export const AttendeesModal = ({ event, onClose, onCheckInToggle }) => {
         </div>
 
         {/* Attendees Table */}
-        <div style={{ overflowY: 'auto', flexGrow: 1, border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px' }}>
+        <div className="attendees-table-scroll" style={{ overflowY: 'auto', flexGrow: 1, border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px' }}>
           {loading ? (
             <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading attendees roster...</div>
           ) : filtered.length === 0 ? (
