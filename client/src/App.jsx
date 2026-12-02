@@ -217,7 +217,6 @@ export function App() {
             userRole={user.role}
             events={events}
             onOpenCreateEvent={() => setIsCreateEventOpen(true)}
-            onOpenScanner={() => setIsScannerOpen(true)}
             onViewAttendees={(ev) => setAttendeesModalEvent(ev)}
             onEditEvent={(ev) => setEditingEvent(ev)}
             onEventUpdated={(upd) => {

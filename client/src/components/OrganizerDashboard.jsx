@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { 
   Plus, 
-  QrCode, 
   Users, 
   CheckCircle, 
   Calendar, 
@@ -21,7 +20,6 @@ export const OrganizerDashboard = ({
   userRole,
   events = [],
   onOpenCreateEvent,
-  onOpenScanner,
   onViewAttendees,
   onEditEvent,
   onEventUpdated,
@@ -108,10 +106,6 @@ export const OrganizerDashboard = ({
         </div>
 
         <div className="organizer-dashboard-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          {userRole === 'organizer' && <button onClick={onOpenScanner} className="btn btn-accent">
-            <QrCode size={16} />
-            Door Check-In Desk
-          </button>}
           <button onClick={onOpenCreateEvent} className="btn btn-primary">
             <Plus size={16} />
             Publish New Event
