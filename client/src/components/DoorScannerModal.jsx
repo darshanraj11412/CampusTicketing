@@ -7,6 +7,15 @@ const canScan = (role) => role === 'organizer' || role === 'admin';
 
 const getTicketCode = (rawValue) => {
   const raw = String(rawValue || '').trim();
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      const code = url.searchParams.get('ticketCode');
+      if (code) return code.trim().toUpperCase();
+    } catch {
+      // Fall through to the standard QR payload checks.
+    }
+  }
   if (!raw.startsWith('{')) return raw.toUpperCase();
   try {
     const payload = JSON.parse(raw);

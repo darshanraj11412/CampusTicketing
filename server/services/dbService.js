@@ -20,6 +20,20 @@ export const generateTicketCode = () => {
   return `VEN-${num}`;
 };
 
+const ticketScanUrl = (ticketCode) => {
+  const baseUrl = process.env.PUBLIC_APP_URL || process.env.RENDER_EXTERNAL_URL ||
+    (process.env.NODE_ENV === 'production' ? 'https://campusticketing.onrender.com' : 'http://localhost:3000');
+  const url = new URL('/scan', baseUrl);
+  url.searchParams.set('ticketCode', ticketCode);
+  return url.toString();
+};
+
+const createTicketQr = (ticketCode) => QRCode.toDataURL(ticketScanUrl(ticketCode), {
+  width: 300,
+  margin: 2,
+  color: { dark: '#111827', light: '#ffffff' }
+});
+
 export const dbService = {
   // ----------------- USERS -----------------
   async findUserById(id) {
@@ -232,19 +246,7 @@ export const dbService = {
 
       // Generate Ticket Code & QR Code
       const ticketCode = generateTicketCode();
-      const qrPayload = JSON.stringify({
-        ticketCode,
-        eventId: updatedEvent._id,
-        eventTitle: updatedEvent.title,
-        studentName: user.name,
-        usn: user.usn,
-        verifiedOrg: 'RV University'
-      });
-      const qrData = await QRCode.toDataURL(qrPayload, {
-        width: 300,
-        margin: 2,
-        color: { dark: '#111827', light: '#ffffff' }
-      });
+      const qrData = await createTicketQr(ticketCode);
 
       const registration = new Registration({
         userId: user._id || user.id,
@@ -292,19 +294,7 @@ export const dbService = {
       ev.seatsLeft -= 1;
 
       const ticketCode = generateTicketCode();
-      const qrPayload = JSON.stringify({
-        ticketCode,
-        eventId: ev._id,
-        eventTitle: ev.title,
-        studentName: user.name,
-        usn: user.usn,
-        verifiedOrg: 'RV University'
-      });
-      const qrData = await QRCode.toDataURL(qrPayload, {
-        width: 300,
-        margin: 2,
-        color: { dark: '#111827', light: '#ffffff' }
-      });
+      const qrData = await createTicketQr(ticketCode);
 
       const registration = {
         _id: uuidv4(),
@@ -370,10 +360,17 @@ export const dbService = {
 
   async getUserRegistrations(userId) {
     if (getDbMode() === 'mongodb') {
-      return await Registration.find({ userId }).sort({ createdAt: -1 });
+      const registrations = await Registration.find({ userId }).sort({ createdAt: -1 });
+      return Promise.all(registrations.map(async (registration) => ({
+        ...registration.toObject(),
+        qrData: await createTicketQr(registration.ticketCode)
+      })));
     }
     const db = getLocalDb();
-    return db.registrations.filter((r) => r.userId === userId);
+    return Promise.all(db.registrations.filter((r) => r.userId === userId).map(async (registration) => ({
+      ...registration,
+      qrData: await createTicketQr(registration.ticketCode)
+    })));
   },
 
   async getEventRegistrations(eventId) {

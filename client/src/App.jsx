@@ -18,6 +18,7 @@ import { AdminAnalytics } from './components/AdminAnalytics.jsx';
 import { ConcurrencySimulatorModal } from './components/ConcurrencySimulatorModal.jsx';
 import { LiveActivityFeed } from './components/LiveActivityFeed.jsx';
 import { AuthModal } from './components/AuthModal.jsx';
+import { TicketQrLanding } from './components/TicketQrLanding.jsx';
 
 export function App() {
   const { user, isAuthenticated } = useAuth();
@@ -173,6 +174,10 @@ export function App() {
       setActiveTicketPass(reg);
     }
   };
+
+  if (window.location.pathname === '/scan') {
+    return <TicketQrLanding />;
+  }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
