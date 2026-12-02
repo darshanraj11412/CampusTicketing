@@ -851,6 +851,46 @@ body {
   }
 }
 
+.approval-queue {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.approval-queue h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.approval-queue h3 span {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+}
+
+.approval-queue > p { color: #94a3b8; }
+.approval-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.approval-queue-item > div:first-child { min-width: 0; }
+.approval-queue-item strong, .approval-queue-item span { display: block; }
+.approval-queue-item span { color: #94a3b8; font-size: .85rem; margin-top: .25rem; }
+.approval-queue-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .organizer-dashboard-actions .btn { flex: 0 0 auto; height: auto; }
+  .approval-queue-item { align-items: stretch; flex-direction: column; }
+  .approval-queue-actions .btn { flex: 1; }
+}
+
 /* Modals & Backdrop */
 .modal-backdrop {
   position: fixed;
@@ -1146,6 +1186,8 @@ textarea {
 
   .organizer-dashboard-actions .btn {
     width: 100%;
+    flex: 0 0 auto;
+    height: auto;
     min-height: 44px;
   }
 

@@ -67,5 +67,7 @@ export const api = {
 
   // Admin
   getAdminStats: () => apiFetch('/admin/stats'),
-  getAdminSummary: () => apiFetch('/admin/events-summary')
+  getAdminSummary: () => apiFetch('/admin/events-summary'),
+  getPendingEvents: () => apiFetch('/admin/events/pending'),
+  reviewEvent: (id, decision) => apiFetch(`/admin/events/${id}/review`, { method: 'PATCH', body: JSON.stringify({ decision }) })
 };

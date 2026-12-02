@@ -70,6 +70,9 @@ export const dbService = {
   async getEvents(query = {}) {
     if (getDbMode() === 'mongodb') {
       const filter = {};
+      if (query.publicOnly) {
+        filter.$and = [{ $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }] }];
+      }
       if (query.category && query.category !== 'all') {
         filter.category = query.category;
       }
@@ -85,6 +88,9 @@ export const dbService = {
 
     const db = getLocalDb();
     let events = [...db.events];
+    if (query.publicOnly) {
+      events = events.filter((event) => !event.approvalStatus || event.approvalStatus === 'approved');
+    }
     if (query.category && query.category !== 'all') {
       events = events.filter((e) => e.category === query.category);
     }
@@ -98,6 +104,28 @@ export const dbService = {
       );
     }
     return events;
+  },
+
+  async getPendingEvents() {
+    if (getDbMode() === 'mongodb') {
+      return Event.find({ approvalStatus: 'pending' }).sort({ createdAt: 1 });
+    }
+    return getLocalDb().events.filter((event) => event.approvalStatus === 'pending');
+  },
+
+  async setEventApproval(id, approvalStatus) {
+    if (getDbMode() === 'mongodb') {
+      return Event.findByIdAndUpdate(id, { approvalStatus }, { new: true, runValidators: true });
+    }
+    return withLocalLock(async () => {
+      const db = getLocalDb();
+      const event = db.events.find((item) => item._id === id || item.id === id);
+      if (!event) return null;
+      event.approvalStatus = approvalStatus;
+      event.updatedAt = new Date().toISOString();
+      saveLocalDb();
+      return event;
+    });
   },
 
   async getEventById(id) {
@@ -181,7 +209,8 @@ export const dbService = {
         {
           _id: eventId,
           seatsLeft: { $gt: 0 },
-          status: 'open'
+          status: 'open',
+          $or: [{ approvalStatus: 'approved' }, { approvalStatus: { $exists: false } }]
         },
         {
           $inc: { seatsLeft: -1 }
@@ -192,6 +221,9 @@ export const dbService = {
       if (!updatedEvent) {
         // Seat count was 0 or event closed at the exact moment
         const ev = await Event.findById(eventId);
+        if (ev && ev.approvalStatus && ev.approvalStatus !== 'approved') {
+          throw new Error('This event is waiting for administrator approval.');
+        }
         if (ev && ev.status !== 'open') {
           throw new Error('Registrations for this event are closed.');
         }
@@ -246,6 +278,9 @@ export const dbService = {
 
       const ev = db.events.find((e) => e._id === eventId || e.id === eventId);
       if (!ev) throw new Error('Event not found.');
+      if (ev.approvalStatus && ev.approvalStatus !== 'approved') {
+        throw new Error('This event is waiting for administrator approval.');
+      }
       if (ev.status && ev.status !== 'open') {
         throw new Error('Registrations for this event are closed.');
       }

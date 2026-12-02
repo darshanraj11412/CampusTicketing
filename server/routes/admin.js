@@ -4,6 +4,37 @@ import { verifyAuth, requireRoles } from '../middleware/auth.js';
 
 const router = express.Router();
 
+router.get('/events/pending', verifyAuth, requireRoles(['admin']), async (_req, res) => {
+  try {
+    res.json(await dbService.getPendingEvents());
+  } catch {
+    res.status(500).json({ message: 'Could not load pending events.' });
+  }
+});
+
+router.patch('/events/:id/review', verifyAuth, requireRoles(['admin']), async (req, res) => {
+  try {
+    const { decision } = req.body;
+    if (!['approve', 'reject'].includes(decision)) {
+      return res.status(400).json({ message: 'Decision must be approve or reject.' });
+    }
+    const event = await dbService.setEventApproval(req.params.id, decision === 'approve' ? 'approved' : 'rejected');
+    if (!event) return res.status(404).json({ message: 'Event not found.' });
+    if (decision === 'approve') {
+      const io = req.app.get('io');
+      io?.emit('event:created', event);
+      io?.emit('activity:feed', {
+        type: 'event_created',
+        text: `New Event Added: "${event.title}" at ${event.venue} (${event.seatCap} seats)`,
+        timestamp: new Date().toISOString()
+      });
+    }
+    res.json(event);
+  } catch {
+    res.status(500).json({ message: 'Could not review event.' });
+  }
+});
+
 // GET /api/admin/stats - Platform-wide analytics
 router.get('/stats', verifyAuth, requireRoles(['admin']), async (req, res) => {
   try {

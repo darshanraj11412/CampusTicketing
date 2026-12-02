@@ -144,7 +144,7 @@ export const Navbar = ({
           </button>
 
           {/* Organizer Link */}
-          {(user?.role === 'organizer' || user?.role === 'admin') && (
+          {user?.role === 'organizer' && (
             <button
               onClick={() => setActiveView('organizer')}
               className={`btn ${activeView === 'organizer' ? 'btn-primary' : 'btn-secondary'}`}

@@ -70,7 +70,8 @@ router.post('/', verifyAuth, requireRoles(['student']), async (req, res) => {
       event: updatedEvent
     });
   } catch (err) {
-    const status = err.message.includes('House full') || err.message.includes('already registered') ? 409 : 500;
+    const status = err.message.includes('House full') || err.message.includes('already registered') ? 409
+      : err.message.includes('waiting for administrator approval') ? 403 : 500;
     res.status(status).json({ message: err.message });
   }
 });

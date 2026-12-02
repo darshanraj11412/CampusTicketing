@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { 
   Plus, 
   QrCode, 
@@ -28,6 +28,25 @@ export const OrganizerDashboard = ({
   onEventDeleted
 }) => {
   const [actionLoading, setActionLoading] = useState(null);
+  const [pendingEvents, setPendingEvents] = useState([]);
+  const [reviewLoading, setReviewLoading] = useState(null);
+  const loadPendingEvents = useCallback(async () => {
+    if (userRole !== 'admin') return;
+    try { setPendingEvents(await api.getPendingEvents()); } catch { setPendingEvents([]); }
+  }, [userRole]);
+  useEffect(() => { loadPendingEvents(); }, [loadPendingEvents]);
+
+  const reviewEvent = async (event, decision) => {
+    const id = event._id || event.id;
+    setReviewLoading(id);
+    try {
+      const reviewed = await api.reviewEvent(id, decision);
+      setPendingEvents((current) => current.filter((item) => (item._id || item.id) !== id));
+      if (decision === 'approve') onEventUpdated?.(reviewed);
+    } catch (error) {
+      alert(error.message || 'Could not review event.');
+    } finally { setReviewLoading(null); }
+  };
 
   // Compute stats across all events
   const totalEvents = events.length;
@@ -83,22 +102,38 @@ export const OrganizerDashboard = ({
           </h2>
           <p className="organizer-dashboard-subtitle" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
             {userRole === 'admin'
-              ? 'Create and manage campus events, review attendees, and scan tickets at the door.'
+              ? 'Publish events and review organizer submissions before they go live.'
               : 'Publish events, set seat caps, and monitor live door check-ins in real time.'}
           </p>
         </div>
 
         <div className="organizer-dashboard-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button onClick={onOpenScanner} className="btn btn-accent">
+          {userRole === 'organizer' && <button onClick={onOpenScanner} className="btn btn-accent">
             <QrCode size={16} />
             Door Check-In Desk
-          </button>
+          </button>}
           <button onClick={onOpenCreateEvent} className="btn btn-primary">
             <Plus size={16} />
             Publish New Event
           </button>
         </div>
       </div>
+
+      {userRole === 'admin' && (
+        <section className="glass-card approval-queue" aria-labelledby="approval-queue-title">
+          <h3 id="approval-queue-title">Events awaiting approval <span>{pendingEvents.length}</span></h3>
+          {pendingEvents.length === 0 ? <p>No event submissions are waiting for review.</p> : pendingEvents.map((event) => {
+            const id = event._id || event.id;
+            return <article className="approval-queue-item" key={id}>
+              <div><strong>{event.title}</strong><span>{event.dateTime} · {event.venue} · {event.seatCap} seats</span></div>
+              <div className="approval-queue-actions">
+                <button className="btn btn-sm btn-success" disabled={reviewLoading === id} onClick={() => reviewEvent(event, 'approve')}>Approve</button>
+                <button className="btn btn-sm btn-danger" disabled={reviewLoading === id} onClick={() => reviewEvent(event, 'reject')}>Reject</button>
+              </div>
+            </article>;
+          })}
+        </section>
+      )}
 
       {/* Organizer Key Performance Indicators */}
       <div className="organizer-kpis" style={{

@@ -44,7 +44,7 @@ const corsOrigin = (origin, callback) => {
 };
 const corsOptions = {
   origin: corsOrigin,
-  methods: ['GET', 'POST', 'PUT', 'DELETE']
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 };
 
 // Enable Socket.IO with CORS for real-time live seat counts & check-in feed

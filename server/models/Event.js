@@ -60,6 +60,11 @@ const eventSchema = new mongoose.Schema(
       enum: ['open', 'closed', 'cancelled'],
       default: 'open'
     },
+    approvalStatus: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'approved'
+    },
     tags: [
       {
         type: String

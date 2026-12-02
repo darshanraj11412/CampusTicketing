@@ -30,7 +30,7 @@ const isValidTags = (tags) =>
 router.get('/', async (req, res) => {
   try {
     const { category, search } = req.query;
-    const events = await dbService.getEvents({ category, search });
+    const events = await dbService.getEvents({ category, search, publicOnly: true });
     res.json(events);
   } catch (err) {
     res.status(500).json({ message: 'Error fetching events', error: err.message });
@@ -41,7 +41,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const event = await dbService.getEventById(req.params.id);
-    if (!event) {
+    if (!event || (event.approvalStatus && event.approvalStatus !== 'approved')) {
       return res.status(404).json({ message: 'Event not found' });
     }
     res.json(event);
@@ -84,13 +84,14 @@ router.post('/', verifyAuth, requireRoles(['organizer', 'admin']), async (req, r
       department: department?.trim() || req.user.department || 'School of CSE',
       organizerId: req.user._id || req.user.id,
       organizerName: req.user.name,
+      approvalStatus: req.user.role === 'admin' ? 'approved' : 'pending',
       bannerUrl: bannerUrl || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80',
       tags: tags?.map((tag) => tag.trim()) || [category]
     });
 
     // Real-time broadcast to all clients via Socket.IO
     const io = req.app.get('io');
-    if (io) {
+    if (io && event.approvalStatus === 'approved') {
       io.emit('event:created', event);
       io.emit('activity:feed', {
         type: 'event_created',

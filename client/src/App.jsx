@@ -221,7 +221,10 @@ export function App() {
             onViewAttendees={(ev) => setAttendeesModalEvent(ev)}
             onEditEvent={(ev) => setEditingEvent(ev)}
             onEventUpdated={(upd) => {
-              setEvents((prev) => prev.map((e) => ((e._id || e.id) === (upd._id || upd.id) ? upd : e)));
+              setEvents((prev) => {
+                const exists = prev.some((e) => (e._id || e.id) === (upd._id || upd.id));
+                return exists ? prev.map((e) => ((e._id || e.id) === (upd._id || upd.id) ? upd : e)) : [upd, ...prev];
+              });
             }}
             onEventDeleted={(delId) => {
               setEvents((prev) => prev.filter((e) => (e._id || e.id) !== delId));
@@ -295,7 +298,9 @@ export function App() {
         <CreateEventModal
           onClose={() => setIsCreateEventOpen(false)}
           onEventCreated={(newEv) => {
-            setEvents((prev) => [newEv, ...prev]);
+            if (!newEv.approvalStatus || newEv.approvalStatus === 'approved') {
+              setEvents((prev) => [newEv, ...prev]);
+            }
           }}
         />
       )}
