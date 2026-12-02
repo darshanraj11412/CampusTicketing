@@ -144,7 +144,7 @@ export const Navbar = ({
           </button>
 
           {/* Organizer Link */}
-          {user?.role === 'organizer' && (
+          {(user?.role === 'organizer' || user?.role === 'admin') && (
             <button
               onClick={() => setActiveView('organizer')}
               className={`btn ${activeView === 'organizer' ? 'btn-primary' : 'btn-secondary'}`}
@@ -155,7 +155,7 @@ export const Navbar = ({
           )}
 
           {/* Quick Scanner Shortcut for Door Check-in */}
-          {(user?.role === 'organizer' || user?.role === 'admin') && (
+          {user?.role === 'organizer' && (
             <button
               onClick={openScannerModal}
               className="btn btn-accent"
