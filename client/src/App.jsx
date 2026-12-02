@@ -24,7 +24,9 @@ export function App() {
   const { latestSeatUpdate, latestCheckIn } = useSocket();
 
   // Navigation & Views
-  const [activeView, setActiveView] = useState('events'); // 'events' | 'organizer' | 'admin'
+  const [activeView, setActiveView] = useState(() =>
+    user?.role === 'organizer' || user?.role === 'admin' ? 'organizer' : 'events'
+  ); // 'events' | 'organizer' | 'admin'
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 

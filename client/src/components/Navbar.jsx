@@ -38,7 +38,7 @@ export const Navbar = ({
   const markAllRead = () => updateEventNotifications((items) => items.map((item) => ({ ...item, read: true })));
 
   return (
-    <header style={{
+    <header className="app-header" data-user-role={user?.role || 'guest'} style={{
       position: 'sticky',
       top: 0,
       zIndex: 50,
@@ -88,7 +88,7 @@ export const Navbar = ({
             }}>
               Campus<span style={{ color: '#38bdf8' }}>Ticketing</span>
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+            <div className="navbar-tagline" style={{ fontSize: '0.75rem', color: '#64748b' }}>
               RV University · Live Seat Engine
             </div>
           </div>
@@ -101,11 +101,11 @@ export const Navbar = ({
             className={`btn ${activeView === 'events' ? 'btn-secondary' : 'btn-outline'}`}
             style={{ border: 'none' }}
           >
-            Events
+            Browse Events
           </button>
 
           {/* Student My Tickets */}
-          <button
+          {user?.role !== 'organizer' && user?.role !== 'admin' && <button
             onClick={openMyTickets}
             className="btn btn-outline"
             style={{ 
@@ -131,7 +131,7 @@ export const Navbar = ({
                 {ticketCount}
               </span>
             )}
-          </button>
+          </button>}
 
           <button
             onClick={openConcurrencyModal}
@@ -140,7 +140,7 @@ export const Navbar = ({
             title="Test atomic concurrency and race condition protection"
           >
             <Zap size={14} />
-            Concurrency Lab
+            Concurrency
           </button>
 
           {/* Organizer Link */}
@@ -173,7 +173,7 @@ export const Navbar = ({
               className={`btn ${activeView === 'admin' ? 'btn-success' : 'btn-secondary'}`}
             >
               <ShieldCheck size={16} />
-              Admin Analytics
+              Analytics
             </button>
           )}
         </nav>
@@ -249,9 +249,9 @@ export const Navbar = ({
                 </div>
               )}
               <div className="navbar-user-label" style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>{user?.name}</div>
-                <div style={{ fontSize: '0.725rem', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
-                  {user?.usn} · <span style={{ textTransform: 'capitalize', color: '#38bdf8' }}>{user?.role === 'admin' ? 'Dean / Admin' : user?.role}</span>
+                <div style={{ fontSize: '0.875rem', fontWeight: 700 }}>{user?.name}</div>
+                <div className="navbar-user-role">
+                  {user?.role === 'admin' ? 'Dean / Admin' : user?.role === 'organizer' ? 'Organizer' : 'Student'}
                 </div>
               </div>
               <button 
@@ -261,6 +261,7 @@ export const Navbar = ({
                 }}
                 className="btn btn-outline btn-sm"
                 title="Log Out"
+                aria-label="Log out"
               >
                 <LogOut size={15} />
               </button>
