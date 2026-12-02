@@ -18,6 +18,7 @@ import {
 import { api } from '../utils/api.js';
 
 export const OrganizerDashboard = ({
+  userRole,
   events = [],
   onOpenCreateEvent,
   onOpenScanner,
@@ -75,13 +76,15 @@ export const OrganizerDashboard = ({
       }}>
         <div>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            ORGANIZER & CLUB LEAD DASHBOARD
+            {userRole === 'admin' ? 'DEAN / ADMIN DASHBOARD' : 'ORGANIZER & CLUB LEAD DASHBOARD'}
           </div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.2rem' }}>
-            Live Event Operations
+            {userRole === 'admin' ? 'Campus Event Operations' : 'Live Event Operations'}
           </h2>
           <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-            Publish events, set seat caps, and monitor live door check-ins in real time.
+            {userRole === 'admin'
+              ? 'Create and manage campus events, review attendees, and scan tickets at the door.'
+              : 'Publish events, set seat caps, and monitor live door check-ins in real time.'}
           </p>
         </div>
 

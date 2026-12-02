@@ -53,6 +53,12 @@ export function App() {
     }
   }, [activeView, user?.role]);
 
+  // Open staff accounts directly in event operations after sign-in or refresh.
+  // Students and signed-out visitors continue to land on the public event list.
+  useEffect(() => {
+    setActiveView(user?.role === 'organizer' || user?.role === 'admin' ? 'organizer' : 'events');
+  }, [user?._id, user?.id, user?.role]);
+
   // Load initial events
   const loadEvents = async () => {
     try {
@@ -206,6 +212,7 @@ export function App() {
 
         {activeView === 'organizer' && (user?.role === 'organizer' || user?.role === 'admin') && (
           <OrganizerDashboard
+            userRole={user.role}
             events={events}
             onOpenCreateEvent={() => setIsCreateEventOpen(true)}
             onOpenScanner={() => setIsScannerOpen(true)}

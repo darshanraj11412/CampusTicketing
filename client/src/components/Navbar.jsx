@@ -150,7 +150,7 @@ export const Navbar = ({
               className={`btn ${activeView === 'organizer' ? 'btn-primary' : 'btn-secondary'}`}
             >
               <LayoutDashboard size={16} />
-              Organizer Desk
+              {user?.role === 'admin' ? 'Event Management' : 'Organizer Desk'}
             </button>
           )}
 
@@ -173,7 +173,7 @@ export const Navbar = ({
               className={`btn ${activeView === 'admin' ? 'btn-success' : 'btn-secondary'}`}
             >
               <ShieldCheck size={16} />
-              Admin
+              Admin Analytics
             </button>
           )}
         </nav>
@@ -248,10 +248,10 @@ export const Navbar = ({
                   )}
                 </div>
               )}
-              <div style={{ textAlign: 'right', display: 'none', md: 'block' }}>
+              <div className="navbar-user-label" style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>{user?.name}</div>
                 <div style={{ fontSize: '0.725rem', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
-                  {user?.usn} · <span style={{ textTransform: 'capitalize', color: '#38bdf8' }}>{user?.role}</span>
+                  {user?.usn} · <span style={{ textTransform: 'capitalize', color: '#38bdf8' }}>{user?.role === 'admin' ? 'Dean / Admin' : user?.role}</span>
                 </div>
               </div>
               <button 

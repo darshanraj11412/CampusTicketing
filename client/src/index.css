@@ -658,6 +658,10 @@ body {
     margin-left: auto;
   }
 
+  .navbar-user-label {
+    display: none;
+  }
+
   .hero-section {
     width: 100%;
     min-width: 0;
